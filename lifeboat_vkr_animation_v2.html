@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ВКР — динамика свободнопадающей спасательной шлюпки</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #667085;
+      --accent: #ff6b21;
+      --blue: #0b6ea8;
+      --blue2: #50b4dc;
+      --green: #1f9d74;
+      --red: #d64545;
+      --line: #d9e2ec;
+      --shadow: 0 16px 40px rgba(15, 34, 58, 0.13);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(80, 180, 220, 0.22), transparent 28%),
+        radial-gradient(circle at 86% 4%, rgba(255, 107, 33, 0.16), transparent 26%),
+        var(--bg);
+    }
+    header { max-width: 1440px; margin: 0 auto; padding: 26px 24px 12px; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 38px); letter-spacing: -0.04em; }
+    .subtitle { margin: 9px 0 0; color: var(--muted); max-width: 980px; line-height: 1.45; }
+    .layout {
+      max-width: 1440px; margin: 0 auto; padding: 16px 24px 28px;
+      display: grid; grid-template-columns: 390px minmax(700px, 1fr); gap: 20px; align-items: start;
+    }
+    .panel {
+      background: rgba(255,255,255,0.92); border: 1px solid rgba(217,226,236,0.9);
+      border-radius: 18px; box-shadow: var(--shadow); overflow: hidden;
+    }
+    .panel-inner { padding: 18px; }
+    .panel-title {
+      display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+      padding: 16px 18px; border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(249,251,253,0.96)); font-weight: 800;
+    }
+    .panel-title small { color: var(--muted); font-weight: 600; }
+    .control-group { margin: 0 0 17px; padding-bottom: 15px; border-bottom: 1px dashed #d8e2ec; }
+    .control-group:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+    .row label { font-weight: 750; }
+    .value { font-variant-numeric: tabular-nums; color: var(--blue); font-weight: 800; white-space: nowrap; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    button {
+      border: 0; border-radius: 12px; padding: 11px 12px; font-size: 14px; font-weight: 800;
+      color: #fff; background: var(--blue); cursor: pointer; transition: transform .1s ease, filter .15s ease;
+    }
+    button:hover { filter: brightness(0.94); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button.secondary { background: #3d5166; }
+    button.ghost { background: #edf2f7; color: #23364b; border: 1px solid #d8e2ec; }
+    button:disabled { background: #aebdcc; cursor: wait; transform: none; }
+    .data-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
+    .metric {
+      border: 1px solid #dbe6f0; border-radius: 14px; padding: 10px; background: #fbfdff; min-height: 68px;
+    }
+    .metric span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .metric b { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    .sim-wrap { padding: 16px; }
+    canvas { width: 100%; display: block; border-radius: 15px; border: 1px solid #d5e1ec; background: #fff; }
+    #simCanvas { height: 600px; }
+    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; padding-top: 0; }
+    .chart-box { border: 1px solid #dbe6f0; border-radius: 16px; background: #fff; padding: 10px; }
+    .chart-title { font-weight: 850; font-size: 13px; margin: 2px 4px 8px; color: #26394f; }
+    .chart { height: 210px; }
+    .note {
+      border-left: 4px solid var(--accent); background: #fff7f0; color: #74401e;
+      padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.38; margin-top: 12px;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; color: var(--muted); font-size: 12px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; border: 1px solid #dbe6f0;
+      border-radius: 999px; padding: 6px 9px; background: #fbfdff;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.orange { background: var(--accent); }
+    .dot.blue { background: var(--blue); }
+    .dot.green { background: var(--green); }
+    .dot.red { background: var(--red); }
+    .dot.gray { background: #64748b; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      #simCanvas { height: 520px; }
+    }
+    @media (max-width: 720px) {
+      .charts { grid-template-columns: 1fr; }
+      .data-card { grid-template-columns: 1fr; }
+      header, .layout { padding-left: 14px; padding-right: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Динамика свободнопадающей спасательной шлюпки</h1>
+    <p class="subtitle">
+      Обновлённая визуализация по данным ВКР: шлюпка сначала движется по слипу длиной <b>2L</b>,
+      затем сходит со слипа, переходит в свободный полёт, входит в воду и стабилизируется.
+      Контур шлюпки переработан под внешний вид, близкий к приложенному чертежу.
+    </p>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <div class="panel-title">Параметры расчёта <small>ВКР</small></div>
+      <div class="panel-inner">
+        <div class="control-group">
+          <div class="row"><label>Длина L</label><span class="value" id="valL">5,44 м</span></div>
+          <input id="L" type="range" min="4.5" max="7.5" step="0.01" value="5.44" />
+
+          <div class="row"><label>Ширина B</label><span class="value" id="valB">2,41 м</span></div>
+          <input id="B" type="range" min="1.6" max="3.4" step="0.01" value="2.41" />
+
+          <div class="row"><label>Высота корпуса H</label><span class="value" id="valH">3,18 м</span></div>
+          <input id="H" type="range" min="1.8" max="4.2" step="0.01" value="3.18" />
+
+          <div class="row"><label>Осадка T</label><span class="value" id="valT">0,60 м</span></div>
+          <input id="T" type="range" min="0.25" max="1.2" step="0.01" value="0.60" />
+        </div>
+
+        <div class="control-group">
+          <div class="row"><label>Масса m</label><span class="value" id="valMass">4126 кг</span></div>
+          <input id="mass" type="range" min="2500" max="6500" step="1" value="4126" />
+
+          <div class="row"><label>Плотность воды ρ</label><span class="value" id="valRho">1025 кг/м³</span></div>
+          <input id="rho" type="range" min="990" max="1040" step="1" value="1025" />
+
+          <div class="row"><label>Число сечений</label><span class="value" id="valSections">20</span></div>
+          <input id="sections" type="range" min="8" max="40" step="1" value="20" />
+        </div>
+
+        <div class="control-group">
+          <div class="row"><label>Угол слипа</label><span class="value" id="valSlipAngle">36°</span></div>
+          <input id="slipAngle" type="range" min="20" max="48" step="1" value="36" />
+
+          <div class="row"><label>Коэф. трения на слипе</label><span class="value" id="valSlipMu">0,10</span></div>
+          <input id="slipMu" type="range" min="0.02" max="0.30" step="0.01" value="0.10" />
+
+          <div class="row"><label>Высота конца слипа над водой</label><span class="value" id="valDrop">6,0 м</span></div>
+          <input id="drop" type="range" min="2" max="18" step="0.1" value="6" />
+
+          <div class="row"><label>Начальный дифферент</label><span class="value" id="valTrim">36°</span></div>
+          <input id="trim" type="range" min="5" max="55" step="1" value="36" />
+
+          <div class="row"><label>Коэф. сопротивления воды C<sub>D</sub></label><span class="value" id="valCd">1,15</span></div>
+          <input id="cd" type="range" min="0.45" max="2.4" step="0.05" value="1.15" />
+
+          <div class="row"><label>Коэф. слеминга</label><span class="value" id="valCslam">0,85</span></div>
+          <input id="cslam" type="range" min="0" max="2.0" step="0.05" value="0.85" />
+        </div>
+
+        <div class="buttons">
+          <button id="startBtn">Запуск</button>
+          <button class="secondary" id="pauseBtn">Пауза</button>
+          <button class="ghost" id="resetBtn">Сброс</button>
+          <button class="ghost" id="csvBtn">CSV</button>
+        </div>
+
+        <div class="data-card">
+          <div class="metric"><span>Фаза</span><b id="mPhase">старт</b></div>
+          <div class="metric"><span>t</span><b id="mTime">0,00 c</b></div>
+          <div class="metric"><span>V</span><b id="mSpeed">0,00 м/с</b></div>
+          <div class="metric"><span>z ЦТ</span><b id="mZ">0,00 м</b></div>
+          <div class="metric"><span>Дифферент</span><b id="mPitch">36,0°</b></div>
+          <div class="metric"><span>n<sub>max</sub></span><b id="mNmax">0,00 g</b></div>
+          <div class="metric"><span>Погружено</span><b id="mWet">0/20</b></div>
+          <div class="metric"><span>Макс. осадка</span><b id="mDraft">0,00 м</b></div>
+        </div>
+
+        <div class="note">
+          Длина слипа рассчитывается автоматически как <b>2L</b>. Для L = 5,44 м получается
+          <b>10,88 м</b>. В начале расчёта шлюпка находится на верхней точке слипа и сначала едет по нему,
+          а уже потом переходит в свободное падение.
+        </div>
+      </div>
+    </aside>
+
+    <section class="panel main-grid">
+      <div class="panel-title">Анимация движения <small>по слипу → сход → вход в воду → стабилизация</small></div>
+      <div class="sim-wrap">
+        <canvas id="simCanvas" width="1100" height="600"></canvas>
+      </div>
+      <div class="legend">
+        <span class="chip"><i class="dot orange"></i>корпус шлюпки</span>
+        <span class="chip"><i class="dot blue"></i>уровень воды</span>
+        <span class="chip"><i class="dot gray"></i>слип</span>
+        <span class="chip"><i class="dot green"></i>F<sub>B</sub>, плавучесть</span>
+        <span class="chip"><i class="dot red"></i>R<sub>D</sub>, сопротивление/слеминг</span>
+      </div>
+      <div class="charts">
+        <div class="chart-box"><div class="chart-title">Скорость V(t), м/с</div><canvas class="chart" id="speedChart" width="470" height="210"></canvas></div>
+        <div class="chart-box"><div class="chart-title">Перегрузка n<sub>max</sub>(t), g</div><canvas class="chart" id="nChart" width="470" height="210"></canvas></div>
+        <div class="chart-box"><div class="chart-title">Координата z(t), м</div><canvas class="chart" id="zChart" width="470" height="210"></canvas></div>
+        <div class="chart-box"><div class="chart-title">Дифферент θ(t), град</div><canvas class="chart" id="pitchChart" width="470" height="210"></canvas></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const g = 9.81;
+    const deg = Math.PI / 180;
+    const radToDeg = 180 / Math.PI;
+
+    const ids = ["L", "B", "H", "T", "mass", "rho", "sections", "slipAngle", "slipMu", "drop", "trim", "cd", "cslam"];
+    const units = {
+      L: " м", B: " м", H: " м", T: " м", mass: " кг", rho: " кг/м³", sections: "",
+      slipAngle: "°", slipMu: "", drop: " м", trim: "°", cd: "", cslam: ""
+    };
+    const decimals = { L: 2, B: 2, H: 2, T: 2, mass: 0, rho: 0, sections: 0, slipAngle: 0, slipMu: 2, drop: 1, trim: 0, cd: 2, cslam: 2 };
+
+    const simCanvas = $("simCanvas");
+    const ctx = simCanvas.getContext("2d");
+    const chartCanvases = {
+      speed: $("speedChart"),
+      n: $("nChart"),
+      z: $("zChart"),
+      pitch: $("pitchChart")
+    };
+
+    let running = false;
+    let paused = false;
+    let lastFrame = 0;
+    let animationId = null;
+    let history = [];
+    let trail = [];
+    let maxN = 0;
+    let maxDraft = 0;
+    let state;
+
+    function readConfig() {
+      const L = +$("L").value;
+      return {
+        L,
+        B: +$("B").value,
+        H: +$("H").value,
+        T: +$("T").value,
+        mass: +$("mass").value,
+        rho: +$("rho").value,
+        sections: +$("sections").value,
+        slipAngle: +$("slipAngle").value * deg,
+        slipMu: +$("slipMu").value,
+        drop: +$("drop").value,
+        trim: +$("trim").value * deg,
+        cd: +$("cd").value,
+        cslam: +$("cslam").value,
+        slipLength: 2 * L
+      };
+    }
+
+    function fmt(x, d = 2) {
+      return Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '—';
+    }
+
+    function updateValueLabels() {
+      for (const id of ids) {
+        const value = +$(id).value;
+        const labelId = 'val' + id[0].toUpperCase() + id.slice(1);
+        const node = $(labelId);
+        if (node) node.innerHTML = fmt(value, decimals[id]) + units[id];
+      }
+    }
+
+    function resetState() {
+      const c = readConfig();
+      const topX = -c.slipLength * Math.cos(c.slipAngle);
+      const topZ = -(c.drop + c.slipLength * Math.sin(c.slipAngle));
+      state = {
+        phase: 'slip',
+        t: 0,
+        x: topX,
+        z: topZ,
+        vx: 0,
+        vz: 0,
+        slipS: 0,
+        slipV: 0,
+        pitch: c.trim,
+        omega: 0,
+        az: 0,
+        alpha: 0,
+        fb: 0,
+        drag: 0,
+        slam: 0,
+        wetSections: 0,
+        draft: 0,
+        sectionData: [],
+        finished: false
+      };
+      history = [];
+      trail = [];
+      maxN = 0;
+      maxDraft = 0;
+      pushHistory();
+      drawAll();
+      updateMetrics();
+    }
+
+    function phaseRu(phase) {
+      return {
+        slip: 'движение по слипу',
+        freefall: 'свободное падение',
+        contact: 'касание воды',
+        immersion: 'вход в воду',
+        floating: 'стабилизация',
+        end: 'конец'
+      }[phase] || phase;
+    }
+
+    function longitudinalFullness(x, L) {
+      const xi = Math.abs(2 * x / L);
+      return Math.max(0.18, 1 - 0.62 * Math.pow(xi, 1.9));
+    }
+
+    function sectionAreaAtDepth(depth, c, x) {
+      if (depth <= 0) return 0;
+      const h = Math.min(depth, c.H);
+      const fullness = longitudinalFullness(x, c.L);
+      const beamEff = c.B * fullness;
+      const t = Math.max(c.T, 0.05);
+      let area;
+      if (h <= t) area = beamEff * t * Math.pow(h / t, 1.45) * 0.62;
+      else area = beamEff * (0.62 * t + (h - t) * 0.92);
+      return area;
+    }
+
+    function hydroForces(c) {
+      const N = c.sections;
+      const dx = c.L / N;
+      let volume = 0, verticalForce = 0, moment = 0, wet = 0, draft = 0, dragTotal = 0, slamTotal = 0;
+      const sectionData = [];
+      for (let i = 0; i < N; i++) {
+        const xLocal = -c.L / 2 + dx * (i + 0.5);
+        const bottomZ = state.z + Math.sin(state.pitch) * xLocal + c.H * 0.24;
+        const localVz = state.vz + state.omega * xLocal;
+        const depth = Math.max(0, bottomZ);
+        const area = sectionAreaAtDepth(depth, c, xLocal);
+        const vol = area * dx;
+        if (depth > 0.01) wet++;
+        draft = Math.max(draft, Math.min(depth, c.H));
+        volume += vol;
+        const fb = c.rho * g * vol;
+        const projected = Math.max(area, 0.01) * dx;
+        const drag = 0.5 * c.rho * c.cd * projected * localVz * Math.abs(localVz);
+        const slam = localVz > 0 ? c.rho * c.cslam * projected * localVz * localVz * 0.18 : 0;
+        const upward = fb + drag + slam;
+        verticalForce += upward;
+        moment += upward * xLocal;
+        dragTotal += drag;
+        slamTotal += slam;
+        sectionData.push({ xLocal, depth, area, upward });
+      }
+      return { volume, verticalForce, moment, wet, draft, dragTotal, slamTotal, sectionData };
+    }
+
+    function step(dt) {
+      const c = readConfig();
+      const Iyy = c.mass * (c.L * c.L + c.H * c.H) / 12;
+      const weight = c.mass * g;
+
+      if (state.phase === 'slip') {
+        const aSlip = Math.max(0, g * (Math.sin(c.slipAngle) - c.slipMu * Math.cos(c.slipAngle)));
+        state.slipV += aSlip * dt;
+        state.slipS += state.slipV * dt;
+        if (state.slipS >= c.slipLength) {
+          state.slipS = c.slipLength;
+          state.phase = 'freefall';
+          state.x = 0;
+          state.z = -c.drop;
+          state.vx = state.slipV * Math.cos(c.slipAngle);
+          state.vz = state.slipV * Math.sin(c.slipAngle);
+        } else {
+          const topX = -c.slipLength * Math.cos(c.slipAngle);
+          const topZ = -(c.drop + c.slipLength * Math.sin(c.slipAngle));
+          state.x = topX + state.slipS * Math.cos(c.slipAngle);
+          state.z = topZ + state.slipS * Math.sin(c.slipAngle);
+          state.vx = state.slipV * Math.cos(c.slipAngle);
+          state.vz = state.slipV * Math.sin(c.slipAngle);
+        }
+        state.pitch = c.slipAngle;
+        state.az = aSlip * Math.sin(c.slipAngle);
+        state.alpha = 0;
+      } else {
+        const hydro = hydroForces(c);
+        const waterContact = hydro.wet > 0;
+        let az = g;
+        let alpha = 0;
+
+        if (waterContact) {
+          state.phase = hydro.wet < Math.max(3, c.sections * 0.25) ? 'contact' : 'immersion';
+          const netDown = weight - hydro.verticalForce;
+          az = netDown / c.mass;
+          alpha = -hydro.moment / Iyy;
+          alpha += -0.55 * state.omega - 0.22 * state.pitch;
+          const horizDrag = 0.5 * c.rho * c.cd * c.B * Math.max(hydro.draft, 0.05) * state.vx * Math.abs(state.vx);
+          state.vx += -(horizDrag / c.mass) * dt;
+        } else {
+          state.phase = 'freefall';
+          const airDrag = 0.5 * 1.225 * 0.65 * (c.B * c.H * 0.35) * state.vz * Math.abs(state.vz);
+          az = g - airDrag / c.mass;
+          alpha = -0.035 * state.omega;
+        }
+
+        state.vz += az * dt;
+        state.z += state.vz * dt;
+        state.x += state.vx * dt;
+        state.omega += alpha * dt;
+        state.pitch += state.omega * dt;
+        state.pitch = Math.max(-12 * deg, Math.min(58 * deg, state.pitch));
+        state.az = az;
+        state.alpha = alpha;
+        state.fb = hydro.verticalForce;
+        state.drag = hydro.dragTotal;
+        state.slam = hydro.slamTotal;
+        state.wetSections = hydro.wet;
+        state.draft = hydro.draft;
+        state.sectionData = hydro.sectionData;
+        maxDraft = Math.max(maxDraft, hydro.draft);
+
+        if (state.phase === 'immersion' && Math.abs(state.vz) < 0.18 && Math.abs(state.omega) < 0.06 && state.t > 1.5) {
+          state.phase = 'floating';
+        }
+      }
+
+      const localNose = Math.abs((state.az + state.alpha * (c.L / 2)) / g);
+      const localMid = Math.abs(state.az / g);
+      const localStern = Math.abs((state.az - state.alpha * (c.L / 2)) / g);
+      maxN = Math.max(maxN, localNose, localMid, localStern);
+      state.t += dt;
+
+      if ((state.phase === 'floating' && state.t > 0.8) || state.t > 15) {
+        state.phase = 'end';
+        state.finished = true;
+        running = false;
+        $("startBtn").disabled = false;
+      }
+    }
+
+    function pushHistory() {
+      const c = readConfig();
+      const nMaxInst = Math.max(
+        Math.abs((state.az + state.alpha * (c.L / 2)) / g),
+        Math.abs(state.az / g),
+        Math.abs((state.az - state.alpha * (c.L / 2)) / g)
+      );
+      history.push({
+        t: state.t,
+        x: state.x,
+        z: state.z,
+        speed: Math.hypot(state.vx, state.vz),
+        n: nMaxInst,
+        pitch: state.pitch * radToDeg,
+        draft: state.draft,
+        wet: state.wetSections
+      });
+      if (history.length > 1000) history.shift();
+      trail.push({ x: state.x, z: state.z });
+      if (trail.length > 220) trail.shift();
+    }
+
+    function worldToScreen(c) {
+      const waterY = simCanvas.height * 0.67;
+      const xMin = -c.slipLength * Math.cos(c.slipAngle) - c.L * 0.9;
+      const xMax = Math.max(c.L * 2.5, c.L + history.reduce((mx, h) => Math.max(mx, h.x), 0));
+      const zTop = -(c.drop + c.slipLength * Math.sin(c.slipAngle)) - c.H * 1.0;
+      const zBottom = Math.max(c.H * 1.7, 5);
+      const plotW = simCanvas.width - 120;
+      const plotH = simCanvas.height - 90;
+      const scaleX = plotW / (xMax - xMin);
+      const scaleZ = plotH / (zBottom - zTop);
+      const scale = Math.min(scaleX, scaleZ);
+      return {
+        x: (x) => 70 + (x - xMin) * scale,
+        y: (z) => 40 + (z - zTop) * scale,
+        scale,
+        waterY
+      };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 10 * Math.cos(ang - 0.45), y2 - 10 * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - 10 * Math.cos(ang + 0.45), y2 - 10 * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.font = '700 13px Segoe UI, Arial';
+      ctx.fillText(label, x2 + 7, y2 - 6);
+      ctx.restore();
+    }
+
+    function drawBoat(ctx, sx, sy, scale, angle, c) {
+      const Lpx = c.L * scale;
+      const Hpx = Math.max(34, c.H * scale * 0.48);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(angle);
+
+      // Основной корпус, ближе к контуру из чертежа
+      ctx.beginPath();
+      ctx.moveTo(-Lpx * 0.46, Hpx * 0.22);
+      ctx.quadraticCurveTo(-Lpx * 0.48, -Hpx * 0.05, -Lpx * 0.42, -Hpx * 0.34);
+      ctx.lineTo(-Lpx * 0.25, -Hpx * 0.42);
+      ctx.lineTo(Lpx * 0.12, -Hpx * 0.42);
+      ctx.quadraticCurveTo(Lpx * 0.26, -Hpx * 0.39, Lpx * 0.34, -Hpx * 0.28);
+      ctx.quadraticCurveTo(Lpx * 0.44, -Hpx * 0.18, Lpx * 0.47, 0);
+      ctx.quadraticCurveTo(Lpx * 0.48, Hpx * 0.17, Lpx * 0.43, Hpx * 0.34);
+      ctx.quadraticCurveTo(Lpx * 0.33, Hpx * 0.53, Lpx * 0.12, Hpx * 0.56);
+      ctx.lineTo(-Lpx * 0.08, Hpx * 0.56);
+      ctx.quadraticCurveTo(-Lpx * 0.30, Hpx * 0.52, -Lpx * 0.44, Hpx * 0.34);
+      ctx.closePath();
+      ctx.fillStyle = '#ff6b21';
+      ctx.fill();
+      ctx.strokeStyle = '#222';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Внутренняя линия борта/днища
+      ctx.beginPath();
+      ctx.moveTo(-Lpx * 0.34, Hpx * 0.22);
+      ctx.quadraticCurveTo(-Lpx * 0.20, Hpx * 0.20, -Lpx * 0.02, Hpx * 0.20);
+      ctx.quadraticCurveTo(Lpx * 0.20, Hpx * 0.22, Lpx * 0.36, 0.10 * Hpx);
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.stroke();
+
+      // Рубка/надстройка как на чертеже — в кормовой части
+      ctx.beginPath();
+      ctx.moveTo(-Lpx * 0.46, Hpx * 0.20);
+      ctx.lineTo(-Lpx * 0.43, -Hpx * 0.34);
+      ctx.lineTo(-Lpx * 0.23, -Hpx * 0.36);
+      ctx.lineTo(-Lpx * 0.10, -Hpx * 0.07);
+      ctx.lineTo(-Lpx * 0.10, Hpx * 0.16);
+      ctx.closePath();
+      ctx.fillStyle = '#ffd2b8';
+      ctx.fill();
+      ctx.strokeStyle = '#222';
+      ctx.stroke();
+
+      // Окна
+      ctx.fillStyle = '#23364b';
+      ctx.beginPath();
+      ctx.roundRect(-Lpx * 0.34, -Hpx * 0.24, Lpx * 0.12, Hpx * 0.12, 4);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-Lpx * 0.18, -Hpx * 0.20);
+      ctx.lineTo(-Lpx * 0.10, -Hpx * 0.18);
+      ctx.lineTo(-Lpx * 0.10, -Hpx * 0.06);
+      ctx.lineTo(-Lpx * 0.14, -Hpx * 0.06);
+      ctx.closePath();
+      ctx.fill();
+
+      // Люк на крыше
+      ctx.fillStyle = '#f7f8fa';
+      ctx.fillRect(-Lpx * 0.02, -Hpx * 0.38, Lpx * 0.09, Hpx * 0.035);
+      ctx.strokeStyle = '#222';
+      ctx.strokeRect(-Lpx * 0.02, -Hpx * 0.38, Lpx * 0.09, Hpx * 0.035);
+
+      // Марки/иллюминаторы по борту
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        const px = -Lpx * 0.28 + i * Lpx * 0.12;
+        ctx.beginPath();
+        ctx.moveTo(px, -Hpx * 0.02);
+        ctx.lineTo(px + Lpx * 0.05, -Hpx * 0.02);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 5; i++) {
+        const px = -Lpx * 0.30 + i * Lpx * 0.14;
+        ctx.beginPath();
+        ctx.moveTo(px, Hpx * 0.18);
+        ctx.lineTo(px + Lpx * 0.05, Hpx * 0.18);
+        ctx.stroke();
+      }
+
+      // Условный винт/руль на корме
+      ctx.strokeStyle = '#222';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-Lpx * 0.50, Hpx * 0.24);
+      ctx.lineTo(-Lpx * 0.54, Hpx * 0.31);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-Lpx * 0.545, Hpx * 0.315, 4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Центр тяжести
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(-Lpx * 0.03, Hpx * 0.10, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '700 12px Segoe UI, Arial';
+      ctx.fillText('ЦТ', 6, -4);
+
+      ctx.restore();
+    }
+
+    function drawScene() {
+      const c = readConfig();
+      const map = worldToScreen(c);
+      const waterY = map.y(0);
+      const scale = map.scale;
+      ctx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+
+      const sky = ctx.createLinearGradient(0, 0, 0, waterY);
+      sky.addColorStop(0, '#eaf6ff');
+      sky.addColorStop(1, '#ffffff');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, simCanvas.width, waterY);
+
+      const water = ctx.createLinearGradient(0, waterY, 0, simCanvas.height);
+      water.addColorStop(0, 'rgba(52, 169, 219, 0.42)');
+      water.addColorStop(1, 'rgba(9, 105, 158, 0.72)');
+      ctx.fillStyle = water;
+      ctx.fillRect(0, waterY, simCanvas.width, simCanvas.height - waterY);
+
+      ctx.strokeStyle = '#0b6ea8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x <= simCanvas.width; x += 8) {
+        const y = waterY + Math.sin(x * 0.025 + state.t * 2.1) * 3;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Слип
+      const topX = -c.slipLength * Math.cos(c.slipAngle);
+      const topZ = -(c.drop + c.slipLength * Math.sin(c.slipAngle));
+      const sx1 = map.x(topX), sy1 = map.y(topZ);
+      const sx2 = map.x(0), sy2 = map.y(-c.drop);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx1, sy1 - 6); ctx.lineTo(sx2, sy2 - 6); ctx.stroke();
+      ctx.fillStyle = '#37546b';
+      ctx.font = '700 13px Segoe UI, Arial';
+      ctx.fillText('слип = 2L = ' + fmt(c.slipLength, 2) + ' м', sx1 + 10, sy1 - 12);
+
+      // Опоры условно
+      ctx.strokeStyle = 'rgba(100,116,139,0.35)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const s = i / 5;
+        const px = sx1 + (sx2 - sx1) * s;
+        const py = sy1 + (sy2 - sy1) * s;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - 18, py + 30);
+        ctx.stroke();
+      }
+
+      // Уровень воды и отметки
+      ctx.strokeStyle = 'rgba(11,110,168,0.22)';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(50, waterY); ctx.lineTo(simCanvas.width - 30, waterY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#37546b';
+      ctx.fillText('z = 0, поверхность воды', 58, waterY - 12);
+      ctx.fillText('сход со слипа', sx2 - 20, sy2 - 12);
+
+      // Траектория после схода
+      if (trail.length > 1) {
+        ctx.strokeStyle = 'rgba(255,107,33,0.42)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        trail.forEach((p, i) => {
+          const px = map.x(p.x), py = map.y(p.z);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      const px = map.x(state.x), py = map.y(state.z);
+      drawBoat(ctx, px, py, scale, state.pitch, c);
+
+      const forceScale = 0.00058;
+      if (state.phase !== 'slip') {
+        drawArrow(ctx, px, py, px, py + Math.min(92, c.mass * g * forceScale), '#64748b', 'G');
+        if (state.fb > 1) drawArrow(ctx, px + 22, py, px + 22, py - Math.min(118, state.fb * forceScale), '#1f9d74', 'Fᴮ');
+        if (state.drag > 1 || state.slam > 1) drawArrow(ctx, px - 22, py, px - 22, py - Math.min(118, (state.drag + state.slam) * forceScale), '#d64545', 'Rᴰ');
+      } else {
+        const tang = c.slipAngle;
+        drawArrow(ctx, px - 8 * Math.cos(tang), py - 8 * Math.sin(tang), px + 56 * Math.cos(tang), py + 56 * Math.sin(tang), '#64748b', 'a');
+      }
+
+      // Виджет состояния
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.strokeStyle = 'rgba(217,226,236,0.95)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(simCanvas.width - 285, 20, 255, 132, 14);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#172033';
+      ctx.font = '800 15px Segoe UI, Arial';
+      ctx.fillText('Фаза: ' + phaseRu(state.phase), simCanvas.width - 265, 48);
+      ctx.font = '13px Segoe UI, Arial';
+      ctx.fillText('t = ' + fmt(state.t, 2) + ' c', simCanvas.width - 265, 73);
+      ctx.fillText('V = ' + fmt(Math.hypot(state.vx, state.vz), 2) + ' м/с', simCanvas.width - 265, 94);
+      ctx.fillText('z ЦТ = ' + fmt(state.z, 2) + ' м', simCanvas.width - 265, 115);
+      ctx.fillText('погружено сечений: ' + state.wetSections + '/' + c.sections, simCanvas.width - 265, 136);
+    }
+
+    function drawChart(canvas, key, colorHint) {
+      const cctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      cctx.clearRect(0, 0, W, H);
+      cctx.fillStyle = '#fff';
+      cctx.fillRect(0, 0, W, H);
+      const padL = 42, padR = 12, padT = 12, padB = 30;
+      const data = history.map(h => ({ t: h.t, y: h[key] }));
+      const tMax = Math.max(1, ...data.map(d => d.t));
+      let yMin = Math.min(0, ...data.map(d => d.y));
+      let yMax = Math.max(1, ...data.map(d => d.y));
+      if (key === 'z') { yMax = Math.max(1, yMax); yMin = Math.min(...data.map(d => d.y), yMin); }
+      if (Math.abs(yMax - yMin) < 0.001) yMax = yMin + 1;
+      const xOf = t => padL + (t / tMax) * (W - padL - padR);
+      const yOf = y => H - padB - ((y - yMin) / (yMax - yMin)) * (H - padT - padB);
+      cctx.strokeStyle = '#e6edf4';
+      cctx.lineWidth = 1;
+      cctx.font = '11px Segoe UI, Arial';
+      cctx.fillStyle = '#6b7d90';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + i * (H - padT - padB) / 4;
+        cctx.beginPath(); cctx.moveTo(padL, y); cctx.lineTo(W - padR, y); cctx.stroke();
+        const val = yMax - i * (yMax - yMin) / 4;
+        cctx.fillText(fmt(val, key === 'n' ? 1 : 0), 6, y + 4);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const x = padL + i * (W - padL - padR) / 4;
+        cctx.beginPath(); cctx.moveTo(x, padT); cctx.lineTo(x, H - padB); cctx.stroke();
+        cctx.fillText(fmt(tMax * i / 4, 1), x - 10, H - 9);
+      }
+      cctx.strokeStyle = '#8091a5';
+      cctx.beginPath(); cctx.moveTo(padL, padT); cctx.lineTo(padL, H - padB); cctx.lineTo(W - padR, H - padB); cctx.stroke();
+      if (data.length > 1) {
+        cctx.strokeStyle = colorHint;
+        cctx.lineWidth = 2.5;
+        cctx.beginPath();
+        data.forEach((d, i) => {
+          const x = xOf(d.t), y = yOf(d.y);
+          if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+        });
+        cctx.stroke();
+      }
+      cctx.fillStyle = '#6b7d90';
+      cctx.fillText('t, c', W - 42, H - 9);
+    }
+
+    function drawAll() {
+      drawScene();
+      drawChart(chartCanvases.speed, 'speed', '#0b6ea8');
+      drawChart(chartCanvases.n, 'n', '#d64545');
+      drawChart(chartCanvases.z, 'z', '#1f9d74');
+      drawChart(chartCanvases.pitch, 'pitch', '#ff6b21');
+    }
+
+    function updateMetrics() {
+      const c = readConfig();
+      const speed = Math.hypot(state.vx, state.vz);
+      const nNow = Math.max(
+        Math.abs((state.az + state.alpha * (c.L / 2)) / g),
+        Math.abs(state.az / g),
+        Math.abs((state.az - state.alpha * (c.L / 2)) / g)
+      );
+      $("mPhase").innerHTML = phaseRu(state.phase);
+      $("mTime").innerHTML = fmt(state.t, 2) + ' c';
+      $("mSpeed").innerHTML = fmt(speed, 2) + ' м/с';
+      $("mZ").innerHTML = fmt(state.z, 2) + ' м';
+      $("mPitch").innerHTML = fmt(state.pitch * radToDeg, 1) + '°';
+      $("mNmax").innerHTML = fmt(Math.max(maxN, nNow), 2) + ' g';
+      $("mWet").innerHTML = state.wetSections + '/' + c.sections;
+      $("mDraft").innerHTML = fmt(Math.max(maxDraft, state.draft), 2) + ' м';
+    }
+
+    function loop(ts) {
+      if (!running || paused) return;
+      if (!lastFrame) lastFrame = ts;
+      let dt = (ts - lastFrame) / 1000;
+      lastFrame = ts;
+      if (dt > 0.05) dt = 0.05;
+      const internal = 0.005;
+      let rest = dt;
+      while (rest > 0) {
+        const h = Math.min(internal, rest);
+        step(h);
+        rest -= h;
+      }
+      if (history.length === 0 || state.t - history[history.length - 1].t > 0.025) pushHistory();
+      drawAll();
+      updateMetrics();
+      if (!state.finished) animationId = requestAnimationFrame(loop);
+    }
+
+    function start() {
+      resetState();
+      running = true;
+      paused = false;
+      lastFrame = 0;
+      $("startBtn").disabled = true;
+      $("pauseBtn").textContent = 'Пауза';
+      animationId = requestAnimationFrame(loop);
+    }
+
+    function togglePause() {
+      if (!running) return;
+      paused = !paused;
+      $("pauseBtn").textContent = paused ? 'Продолжить' : 'Пауза';
+      if (!paused) {
+        lastFrame = 0;
+        animationId = requestAnimationFrame(loop);
+      }
+    }
+
+    function exportCsv() {
+      if (!history.length) return;
+      const lines = ['t,x,z,V,n_max,pitch_deg,draft,wet_sections'];
+      for (const h of history) lines.push([h.t, h.x, h.z, h.speed, h.n, h.pitch, h.draft, h.wet].map(v => Number(v).toFixed(6)).join(','));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'lifeboat_vkr_simulation_v2.csv';
+      document.body.appendChild(a); a.click(); URL.revokeObjectURL(a.href); a.remove();
+    }
+
+    for (const id of ids) {
+      $(id).addEventListener('input', () => {
+        updateValueLabels();
+        if (!running) resetState();
+      });
+    }
+    $("startBtn").addEventListener('click', start);
+    $("pauseBtn").addEventListener('click', togglePause);
+    $("resetBtn").addEventListener('click', () => {
+      running = false; paused = false; $("startBtn").disabled = false; $("pauseBtn").textContent = 'Пауза';
+      if (animationId) cancelAnimationFrame(animationId);
+      resetState();
+    });
+    $("csvBtn").addEventListener('click', exportCsv);
+
+    updateValueLabels();
+    resetState();
+  </script>
+</body>
+</html>
